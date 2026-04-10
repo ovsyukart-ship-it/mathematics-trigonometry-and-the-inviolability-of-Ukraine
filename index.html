@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>МАТЕМАТИЧНИЙ КОД НАЦІЇ</title>
+    <style>
+        body { background: #000; color: gold; text-align: center; font-family: sans-serif; margin: 0; padding: 20px; }
+        h1 { text-shadow: 0 0 10px gold; margin-bottom: 10px; text-transform: uppercase; }
+        #score-board { font-size: 26px; margin-bottom: 20px; color: white; font-weight: bold; }
+        
+        #map-container {
+            position: relative;
+            display: inline-block;
+            border: 4px solid gold;
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.4);
+            background: #1a1a1a;
+            line-height: 0;
+        }
+        img { max-width: 90vw; height: auto; border-radius: 10px; }
+
+        .hit-area {
+            position: absolute;
+            background: rgba(255, 255, 255, 0);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .hit-area:hover { background: rgba(255, 215, 0, 0.15); }
+
+        /* Модальне вікно */
+        #modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1a1a1a;
+            border: 3px solid gold;
+            padding: 25px;
+            z-index: 1000;
+            border-radius: 20px;
+            width: 380px;
+            box-shadow: 0 0 60px rgba(0,0,0,1);
+        }
+        #overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+        }
+        .btn-opt {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            background: #222;
+            color: white;
+            border: 2px solid gold;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 17px;
+            transition: 0.3s;
+        }
+        .btn-opt:hover { background: gold; color: black; font-weight: bold; transform: scale(1.02); }
+        .btn-opt.selected { background: rgba(255, 215, 0, 0.4); color: black; border-color: #ffd700; }
+        .btn-opt.correct { background: #28a745; color: white; border-color: #28a745; }
+        .btn-opt.incorrect { background: #c72c41; color: white; border-color: #c72c41; }
+        .btn-opt:disabled { cursor: default; opacity: 0.9; }
+        .hit-area.completed { background: rgba(40, 167, 69, 0.18); cursor: default; }
+        .hit-area.completed:hover { background: rgba(40, 167, 69, 0.28); }
+        .hit-area.failed { background: rgba(199, 44, 65, 0.3); cursor: not-allowed; }
+        .hit-area.failed:hover { background: rgba(199, 44, 65, 0.4); }
+        #m-question { color: white; font-size: 20px; margin: 15px 0; }
+        #final-screen {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(90vw, 600px);
+            background: #1a1a1a;
+            border: 3px solid gold;
+            border-radius: 20px;
+            padding: 30px;
+            z-index: 1001;
+            color: white;
+            text-align: left;
+            box-shadow: 0 0 60px rgba(0,0,0,0.95);
+        }
+        #final-screen h2 {
+            margin-top: 0;
+            font-size: 28px;
+            line-height: 1.2;
+            color: gold;
+        }
+        #final-screen p {
+            font-size: 18px;
+            line-height: 1.7;
+            margin-top: 18px;
+            white-space: pre-wrap;
+        }
+        #feedback { color: #ff6b6b; font-size: 18px; min-height: 50px; margin-top: 10px; padding: 8px; font-weight: bold; line-height: 1.4; word-wrap: break-word; }
+    </style>
+</head>
+<body>
+
+    <h1>Математичний код нації</h1>
+    <div id="score-board">БАЛИ: <span id="score">0</span></div>
+
+    <div id="map-container">
+        <img src="IMG_7134.jpg" alt="Карта України">
+
+        <div class="hit-area" data-city="Львів" style="top: 25%; left: 13%; width: 8%; height: 12%;" onclick="startStep1('Львів')"></div>
+        <div class="hit-area" data-city="Київ" style="top: 15%; left: 45%; width: 8%; height: 15%;" onclick="startStep1('Київ')"></div>
+        <div class="hit-area" data-city="Кіровоград" style="top: 45%; left: 48%; width: 10%; height: 13%;" onclick="startStep1('Кіровоград')"></div>
+        <div class="hit-area" data-city="Полтава" style="top: 28%; left: 59%; width: 7%; height: 12%;" onclick="startStep1('Полтава')"></div>
+        <div class="hit-area" data-city="Харків" style="top: 30%; left: 73%; width: 7%; height: 12%;" onclick="startStep1('Харків')"></div>
+        <div class="hit-area" data-city="Донецьк" style="top: 40%; left: 86%; width: 7%; height: 12%;" onclick="startStep1('Донецьк')"></div>
+        <div class="hit-area" data-city="Дніпро" style="top: 53%; left: 63%; width: 8%; height: 12%;" onclick="startStep1('Дніпро')"></div>
+        <div class="hit-area" data-city="Одеса" style="top: 80%; left: 38%; width: 8%; height: 12%;" onclick="startStep1('Одеса')"></div>
+    </div>
+    <div id="overlay"></div>
+    <div id="modal">
+        <h3 id="m-title" style="color: gold; text-transform: uppercase; letter-spacing: 1px;"></h3>
+        <p id="m-question"></p>
+        <div id="m-options"></div>
+        <div id="feedback"></div>
+    </div>
+    <div id="final-screen">
+        <h2>ВІТАЄМО! ЄДНІСТЬ УКРАЇНИ ВІДНОВЛЕНО!</h2>
+        <p>«Ви успішно розгадали всі інтелектуальні шифри та об’єднали карту нашої держави. Кожне розв'язане завдання було не просто математичною вправою, а важливим кроком до відновлення цифрового Коду Нації. Ваша логіка та знання стали тим фундаментом, на якому тримається наша цілісність.
+Україна — це країна вільних та розумних людей. Код активовано. Майбутнє у ваших руках!»</p>
+    </div>
+
+    <script>
+        let score = 0;
+        const completed = {};
+        const failed = {};
+        const requiredCities = ['Львів','Київ','Полтава','Харків','Донецьк','Одеса','Дніпро','Кіровоград'];
+        const data = {
+            'Львів': {
+                sector: 1,
+                geoQ: 'Оберіть обласний центр цієї області:',
+                geoOpts: ['Тернопіль', 'Львів', 'Луцьк'], geoCorrect: 1,
+                mathQ: 'Якому проміжку належить значення виразу sin 410°?',
+                mathOpts: ['(-1; -0,5)', '(-0,5; 0,5)', '(1/2; √2/2)', '(√2/2; √3/2)', '(√3/2; 1)'], mathCorrect: 3
+            },
+            'Київ': {
+                sector: 2,
+                geoQ: 'Яке місто є серцем цієї області?',
+                geoOpts: ['Київ', 'Чернігів', 'Житомир'], geoCorrect: 0,
+                mathQ: 'Спростіть вираз cos²15° + sin²15°.',
+                mathOpts: ['√3', '√3/2', '0', '1', '√3/3'], mathCorrect: 3
+            },
+            'Полтава': {
+                sector: 3,
+                geoQ: 'Назвіть столицю галушок та цієї області:',
+                geoOpts: ['Суми', 'Полтава', 'Черкаси'], geoCorrect: 1,
+                mathQ: 'Обчисліть: sin(5π/2) + cos(5π).',
+                mathOpts: ['-2', '-1', '0', '1', '2'], mathCorrect: 2
+            },
+            'Харків': {
+                sector: 4,
+                geoQ: 'Оберіть центр Слобожанщини:',
+                geoOpts: ['Харків', 'Луганськ', 'Дніпро'], geoCorrect: 0,
+                mathQ: 'Якому проміжку належить значення виразу sin(7π/6) - 1?',
+                mathOpts: ['(-∞; -2)', '[-2; -1)', '[-1; 0)', '[0; 1)', '[1; +∞)'], mathCorrect: 1
+            },
+            'Донецьк': {
+                sector: 5,
+                geoQ: 'Яке місто є центром цього сектору?',
+                geoOpts: ['Маріуполь', 'Донецьк', 'Краматорськ'], geoCorrect: 1,
+                mathQ: 'Укажіть нерівність, яка виконується для α ∈ (π/2; π).',
+                mathOpts: ['1 - sin² α < 0', 'cos α · tg α < 0', 'cos² α + sin² α < 0', '1 - cos² α < 0', 'sin α · tg α < 0'], mathCorrect: 4
+            },
+            'Одеса': {
+                sector: 6,
+                geoQ: 'Оберіть морську столицю України:',
+                geoOpts: ['Миколаїв', 'Херсон', 'Одеса'], geoCorrect: 2,
+                mathQ: 'Визначте sin(180° + α), якщо sin α = 0,8.',
+                mathOpts: ['0,6', '0,2', '-0,8', '-0,6', '0,8'], mathCorrect: 2
+            },
+            'Дніпро': {
+                sector: 7,
+                geoQ: 'Яке місто є центром цієї області?',
+                geoOpts: ['Дніпро', 'Запоріжжя', 'Кривий Ріг'], geoCorrect: 0,
+                mathQ: 'Обчисліть: sin(-225°).',
+                mathOpts: ['-√2/2', '√3/2', '-1/√3', '√2/2', '-√3/2'], mathCorrect: 3
+            },
+            'Кіровоград': {
+                sector: 8,
+                geoQ: 'Яке місто є центром Кіровоградської області?',
+                geoOpts: ['Кропивницький', 'Черкаси', 'Вінниця'], geoCorrect: 0,
+                mathQ: 'Відомо, що 2cos α - 5sin α = 0. Знайти tg α = ?',
+                mathOpts: ['2/5', '-2/5', '-3', '-5/2', '5/2'], mathCorrect: 0
+            }
+        };
+
+        function updateFeedback(text) {
+            document.getElementById('feedback').innerHTML = text;
+        }
+
+        function markCompleted(city) {
+            const area = document.querySelector(`.hit-area[data-city="${city}"]`);
+            if (area) {
+                area.classList.add('completed');
+            }
+            checkAllCompleted();
+        }
+
+        function markFailed(city) {
+            const area = document.querySelector(`.hit-area[data-city="${city}"]`);
+            if (area) {
+                area.classList.add('failed');
+            }
+        }
+
+        function checkAllCompleted() {
+            const allDone = requiredCities.every(city => completed[city]);
+            if (allDone) {
+                setTimeout(() => {
+                    closeModal();
+                    showFinalScreen();
+                }, 1400);
+            }
+        }
+
+        function showFinalScreen() {
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('final-screen').style.display = 'block';
+        }
+
+        function setOptionStates(container, selectedIdx, correctIdx) {
+            const buttons = container.querySelectorAll('.btn-opt');
+            buttons.forEach((button, idx) => {
+                button.disabled = true;
+                button.classList.remove('selected', 'correct', 'incorrect');
+                if (idx === selectedIdx) {
+                    if (idx === correctIdx) {
+                        button.classList.add('correct');
+                    } else {
+                        button.classList.add('incorrect');
+                    }
+                }
+            });
+        }
+
+        function startStep1(city) {
+            if (completed[city]) {
+                alert('Цю ділянку вже пройдено.');
+                return;
+            }
+            if (failed[city]) {
+                alert('Цю ділянку заблоковано через неправильну відповідь.');
+                return;
+            }
+            const s = data[city];
+            document.getElementById('m-title').innerText = `ДОСТУП: ${city} (Сектор ${s.sector})`;
+            document.getElementById('m-question').innerText = s.geoQ;
+            updateFeedback('');
+            
+            let html = '';
+            s.geoOpts.forEach((opt, idx) => {
+                html += `<button class="btn-opt" onclick="checkStep1('${city}', ${idx})">${opt}</button>`;
+            });
+            
+            document.getElementById('m-options').innerHTML = html;
+            document.getElementById('modal').style.display = 'block';
+            document.getElementById('overlay').style.display = 'block';
+        }
+
+        function checkStep1(city, idx) {
+            const container = document.getElementById('m-options');
+            const correctIdx = data[city].geoCorrect;
+            setOptionStates(container, idx, correctIdx);
+            const feedbackEl = document.getElementById('feedback');
+            if (idx === correctIdx) {
+                feedbackEl.style.color = '#28a745';
+                updateFeedback('Правильно! Переходимо до математики...');
+                setTimeout(() => startStep2(city), 1000);
+            } else {
+                failed[city] = true;
+                markFailed(city);
+                feedbackEl.style.color = '#ff6b6b';
+                updateFeedback('Невірно. Спробуйте ще раз.');
+                setTimeout(closeModal, 1400);
+            }
+        }
+
+        function startStep2(city) {
+            const s = data[city];
+            document.getElementById('m-title').innerText = `ШИФР: ${city} (Сектор ${s.sector})`;
+            document.getElementById('m-question').innerText = s.mathQ;
+            updateFeedback('');
+            
+            let html = '';
+            s.mathOpts.forEach((opt, idx) => {
+                html += `<button class="btn-opt" onclick="checkStep2('${city}', ${idx})">${opt}</button>`;
+            });
+            
+            document.getElementById('m-options').innerHTML = html;
+        }
+
+        function checkStep2(city, idx) {
+            const s = data[city];
+            const correctIdx = s.mathCorrect;
+            const container = document.getElementById('m-options');
+            setOptionStates(container, idx, correctIdx);
+            const feedbackEl = document.getElementById('feedback');
+            if (idx === correctIdx) {
+                score += 10;
+                document.getElementById('score').innerText = score;
+                completed[city] = true;
+                markCompleted(city);
+                feedbackEl.style.color = '#28a745';
+                updateFeedback('Код прийнято! +10 балів');
+            } else {
+                failed[city] = true;
+                markFailed(city);
+                feedbackEl.style.color = '#ff6b6b';
+                updateFeedback('Відповідь не правильна!');
+            }
+            setTimeout(closeModal, 1400);
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
